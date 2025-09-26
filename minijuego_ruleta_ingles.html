@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Quiz — Inglés Básico + Ruleta</title>
+  <style>
+    :root{--accent:#0b63ce;--muted:#666}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:#f6f8fb;color:#111}
+    .container{max-width:900px;margin:28px auto;padding:20px;background:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(20,30,50,0.08)}
+    h1{margin:0 0 6px;font-size:1.4rem}
+    p.lead{color:var(--muted);margin-top:0}
+    .row{display:flex;gap:18px;align-items:flex-start}
+    .col{flex:1}
+    label{display:block;margin:10px 0 6px;font-weight:600}
+    input[type=text], input[type=email], textarea, select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e0e3e8;font-size:0.95rem}
+    button{background:var(--accent);color:#fff;padding:10px 14px;border:0;border-radius:8px;cursor:pointer}
+    button.secondary{background:#eef3ff;color:var(--accent)}
+    .wheel-wrap{display:flex;flex-direction:column;align-items:center}
+    .wheel{width:260px;height:260px;border-radius:50%;background:conic-gradient(#ffd966 0deg 72deg,#ffd1a9 72deg 144deg,#ffd1e0 144deg 216deg,#d6f5d6 216deg 288deg,#cfe7ff 288deg 360deg);display:flex;align-items:center;justify-content:center;position:relative;transition:transform 3.5s cubic-bezier(.12,.9,.28,1)}
+    .wheel:after{content:'';position:absolute;width:8px;height:8px;background:#111;border-radius:50%}
+    .pointer{width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:18px solid #d33;position:relative;top:-10px}
+    .panel{padding:12px;border-radius:8px;background:#fbfdff;border:1px solid #eef4ff}
+    .question{min-height:64px}
+    .hidden{display:none}
+    .result{font-weight:700;margin-top:12px}
+    .small{font-size:0.86rem;color:var(--muted)}
+    .center{display:flex;align-items:center;justify-content:center}
+    footer{font-size:0.85rem;color:var(--muted);text-align:center;margin-top:14px}
+    @media(max-width:800px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mini Quiz — Inglés Básico</h1>
+    <p class="lead">Responde 6 preguntas sencillas en inglés. Al terminar, podrás <strong>girar la ruleta</strong> y ganar de <strong>1 a 5 puntos</strong> para tu nota final. Ingresa tu nombre y correo para comenzar.</p>
+
+    <div id="startPanel" class="panel">
+      <label for="playerName">Tu nombre</label>
+      <input id="playerName" type="text" placeholder="Ej: Alex" />
+      <label for="playerEmail">Tu correo</label>
+      <input id="playerEmail" type="email" placeholder="Ej: alex@correo.com" />
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+        <button id="startBtn">Comenzar Quiz</button>
+      </div>
+    </div>
+
+    <div id="quizArea" class="hidden">
+      <div class="panel">
+        <div class="question" id="questionText"></div>
+        <div id="choices"></div>
+        <div id="openAnswer" class="hidden" style="margin-top:8px">
+          <label for="oanswer">Escribe tu respuesta</label>
+          <textarea id="oanswer" rows="4" placeholder="Ej: run - correr; eat - comer; speak - hablar"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="checkBtn">Comprobar respuesta</button>
+          <button id="nextBtn" class="secondary" disabled>Siguiente pregunta</button>
+          <div id="feedback" class="small" style="align-self:center"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="panel small">
+        Pregunta <span id="qIndex">0</span> / 6
+      </div>
+    </div>
+
+    <div id="finalPanel" class="hidden panel" style="margin-top:12px">
+      <h3>Resumen</h3>
+      <div id="summaryText"></div>
+      <p style="margin-top:10px;font-weight:bold;color:#d33">📸 Una vez hayas terminado, toma una captura de pantalla de tu resultado.</p>
+      <div style="margin-top:16px" class="wheel-wrap center">
+        <div class="pointer"></div>
+        <div id="wheel" class="wheel"></div>
+        <div style="margin-top:10px">Resultado del giro: <strong id="spinResult">-</strong></div>
+        <button id="spinBtn" style="margin-top:8px">Girar ruleta</button>
+      </div>
+      <div class="result" id="finalResult" style="margin-top:16px"></div>
+      <div style="margin-top:16px"><button id="restartBtn" class="secondary">Reiniciar</button></div>
+    </div>
+
+    <footer>Hecho para práctica en clase — publícalo en GitHub Pages o Netlify y comparte el QR.</footer>
+  </div>
+
+<script>
+const questions = [
+  { type:'mc', q: '¿Cómo se dice "gato" en inglés?', choices:['dog','cat','bird','horse'], answer:1 },
+  { type:'mc', q: '¿Para qué se usa "was"?', choices:['Presente','Pasado de "to be"','Futuro','Imperativo'], answer:1 },
+  { type:'mc', q: '¿Para qué se usa "were"?', choices:['Pasado singular de "to be"','Pasado plural de "to be"','Futuro de "to be"','Presente de "to be"'], answer:1 },
+  { type:'mc', q: '¿Cuál es el pasado de "go"?', choices:['goed','went','gone','go'], answer:1 },
+  { type:'mc', q: 'Traduce: "She is happy."', choices:["Ella son feliz","Ella está feliz","Ella será feliz","Ella fue feliz"], answer:1 },
+  { type:'open', q: 'Escribe tres verbos en inglés y su significado (formato: verbo - significado; separados por punto y coma).', answer: function(str){
+      if(!str) return false;
+      const pairs = str.split(';').map(s=>s.trim()).filter(Boolean);
+      if(pairs.length < 3) return false;
+      for(const p of pairs){ if(!p.includes('-')) return false; const sides = p.split('-').map(s=>s.trim()); if(!sides[0] || !sides[1]) return false; }
+      return true;
+  } }
+];
+
+let state = { idx:0, name:'', email:'' };
+
+const startPanel = document.getElementById('startPanel');
+const quizArea = document.getElementById('quizArea');
+const questionText = document.getElementById('questionText');
+const choicesDiv = document.getElementById('choices');
+const openAnswer = document.getElementById('openAnswer');
+const oanswer = document.getElementById('oanswer');
+const checkBtn = document.getElementById('checkBtn');
+const nextBtn = document.getElementById('nextBtn');
+const feedback = document.getElementById('feedback');
+const qIndex = document.getElementById('qIndex');
+const finalPanel = document.getElementById('finalPanel');
+const summaryText = document.getElementById('summaryText');
+const spinBtn = document.getElementById('spinBtn');
+const spinResult = document.getElementById('spinResult');
+const finalResult = document.getElementById('finalResult');
+const wheel = document.getElementById('wheel');
+
+startBtn.addEventListener('click',()=>{
+  const name = document.getElementById('playerName').value.trim();
+  const email = document.getElementById('playerEmail').value.trim();
+  if(!name || !email){ alert('Por favor, ingresa tu nombre y correo.'); return; }
+  state.name = name; state.email = email;
+  startPanel.classList.add('hidden'); quizArea.classList.remove('hidden');
+  renderQuestion();
+});
+
+function renderQuestion(){
+  feedback.textContent = '';
+  const q = questions[state.idx];
+  qIndex.textContent = (state.idx+1);
+  questionText.textContent = q.q;
+  choicesDiv.innerHTML = '';
+  openAnswer.classList.add('hidden'); oanswer.value = '';
+  checkBtn.disabled = false; nextBtn.disabled = true;
+
+  if(q.type === 'mc'){
+    q.choices.forEach((c,i)=>{
+      const wrapper = document.createElement('div');
+      wrapper.style.marginTop = '8px';
+      wrapper.innerHTML = `<label><input type='radio' name='choice' value='${i}' /> ${c}</label>`;
+      choicesDiv.appendChild(wrapper);
+    });
+  } else {
+    openAnswer.classList.remove('hidden');
+  }
+}
+
+checkBtn.addEventListener('click',()=>{
+  const q = questions[state.idx];
+  let correct = false;
+  if(q.type === 'mc'){
+    const sel = document.querySelector('input[name=choice]:checked');
+    if(!sel){ alert('Selecciona una opción.'); return; }
+    correct = parseInt(sel.value,10) === q.answer;
+  } else {
+    const text = oanswer.value.trim();
+    try{ correct = !!q.answer(text); }catch(e){ correct = false; }
+  }
+  feedback.textContent = correct ? '✅ Respuesta correcta' : '❌ Respuesta incorrecta';
+  checkBtn.disabled = true; nextBtn.disabled = false;
+});
+
+nextBtn.addEventListener('click',()=>{
+  state.idx++;
+  if(state.idx >= questions.length){ showSummary(); }
+  else{ renderQuestion(); }
+});
+
+function showSummary(){
+  quizArea.classList.add('hidden');
+  finalPanel.classList.remove('hidden');
+  summaryText.innerHTML = `<div><strong>Nombre:</strong> ${escapeHtml(state.name)}</div>
+    <div><strong>Correo:</strong> ${escapeHtml(state.email)}</div>`;
+}
+
+spinBtn.addEventListener('click',()=>{
+  spinBtn.disabled = true;
+  const pick = Math.floor(Math.random()*5) + 1;
+  const slice = 72;
+  const min = (pick-1)*slice;
+  const degInside = min + Math.random()*(slice-10) + 5;
+  const spins = 6 + Math.floor(Math.random()*3);
+  const finalDeg = spins*360 + (360 - degInside);
+  wheel.style.transition = 'transform 3.6s cubic-bezier(.12,.9,.28,1)';
+  wheel.style.transform = `rotate(${finalDeg}deg)`;
+  setTimeout(()=>{
+    spinResult.textContent = pick + ' puntos';
+    finalResult.textContent = `🎉 ${escapeHtml(state.name)}, ganaste ${pick} puntos. ¡Felicidades!`;
+  }, 3600);
+});
+
+restartBtn.addEventListener('click',()=>{ location.reload(); });
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
